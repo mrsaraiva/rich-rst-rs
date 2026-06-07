@@ -1014,15 +1014,63 @@ fn parse_paragraph(ls: &mut Lines<'_>) -> Option<Vec<Block>> {
                         .map(|l| leading_indent(l.raw))
                         .unwrap_or(0);
                     if leading_indent(next_line.raw) <= base_indent && trimmed.starts_with(".. ") {
-                        let raw_line = ls.next().unwrap().raw;
-                        let literal_line = if base_indent > 0 && leading_indent(raw_line) >= base_indent
-                        {
-                            strip_indent_preserve(raw_line, base_indent)
-                        } else {
-                            raw_line
+                        let strip_base = |line: &str| {
+                            if base_indent > 0 && leading_indent(line) >= base_indent {
+                                strip_indent_preserve(line, base_indent).to_string()
+                            } else {
+                                line.to_string()
+                            }
                         };
+
+                        let mut raw_lines: Vec<String> = Vec::new();
+                        let raw_line = ls.next().unwrap().raw;
+                        raw_lines.push(strip_base(raw_line));
+
+                        while let Some(l) = ls.peek() {
+                            if is_blank(l.raw) {
+                                if let Some(next) = ls.peek_next() {
+                                    if !is_blank(next.raw) && leading_indent(next.raw) <= base_indent {
+                                        break;
+                                    }
+                                }
+                                raw_lines.push(String::new());
+                                ls.next();
+                                continue;
+                            }
+
+                            if leading_indent(l.raw) <= base_indent {
+                                break;
+                            }
+
+                            raw_lines.push(strip_base(ls.next().unwrap().raw));
+                        }
+
+                        let min_indent = raw_lines
+                            .iter()
+                            .filter(|s| !s.trim().is_empty())
+                            .map(|s| leading_indent(s))
+                            .min()
+                            .unwrap_or(0);
+
+                        let mut code = String::new();
+                        for line in raw_lines {
+                            if line.trim().is_empty() {
+                                code.push('\n');
+                                continue;
+                            }
+                            let content = if min_indent > 0 && leading_indent(&line) >= min_indent {
+                                strip_indent_preserve(&line, min_indent)
+                            } else {
+                                line.trim_end()
+                            };
+                            code.push_str(content);
+                            code.push('\n');
+                        }
+
                         let mut blocks = build_blocks(&paragraph_text, &warnings);
-                        blocks.push(Block::LiteralBlock(literal_line.trim_end().to_string()));
+                        if !code.trim().is_empty() {
+                            blocks.push(Block::LiteralBlock(code.trim_end().to_string()));
+                        }
                         return Some(blocks);
                     }
                 }

@@ -1,0 +1,15 @@
+[package]
+name = "rich-rst-rs"
+version = "1.0.0"
+edition = "2024"
+publish = false
+description = "Render reStructuredText to the terminal — a Rust port of rich-rst, built on rich-rs"
+license = "MIT"
+repository = "https://github.com/mrsaraiva/rich-rst-rs"
+readme = "README.md"
+
+[dependencies]
+parserst = { path = "vendor/parserst" }
+rich-rs = "1.1.0"
+clap = { version = "4.5", features = ["derive"] }
+anyhow = "1.0"

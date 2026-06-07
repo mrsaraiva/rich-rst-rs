@@ -152,16 +152,20 @@ pub fn parse_inlines(text: &str) -> Vec<Inline> {
         if bytes[i] == b'`' && i + 1 < text.len() && bytes[i + 1] == b'`' {
             if let Some(end) = text[i + 2..].find("``") {
                 let inner = &text[i + 2..i + 2 + end];
+                let mut literal = inner.to_string();
+                if literal.contains("\\`") {
+                    literal = literal.replace("\\`", "\\");
+                }
                 if !inner.is_empty() {
                     let prev = text[..i].chars().last();
                     let next = text[i + 2 + end + 2..].chars().next();
                     if !is_start_boundary(prev) || !is_end_boundary(next) {
                         // treat as literal if boundaries don't match
                     } else {
-                    flush_text(&mut buf, &mut out);
-                    out.push(Inline::Code(inner.to_string()));
-                    i += 2 + end + 2;
-                    continue;
+                        flush_text(&mut buf, &mut out);
+                        out.push(Inline::Code(literal));
+                        i += 2 + end + 2;
+                        continue;
                     }
                 }
             }
